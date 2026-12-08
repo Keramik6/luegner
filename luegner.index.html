@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Lügner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: eine Spalte am Filztisch. Spielerleiste, Stapel in der Mitte, Aktionsleiste, eigene Hand, Verlauf. */
+:root {
+  --felt: #0f3b2c;
+  --felt-2: #154a38;
+  --felt-3: #1d5c46;
+  --line: rgba(255, 255, 255, 0.16);
+  --ink: #f2f0e6;
+  --ink-dim: #a9c4b8;
+  --card: #fbfaf5;
+  --card-ink: #1c2422;
+  --red: #c0302a;
+  --gold: #e9b949;
+  --gold-ink: #241a00;
+  --danger: #c8402f;
+  --ok: #7bd9a0;
+  --ff-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ff-card: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+body {
+  background: var(--felt);
+  color: var(--ink);
+  font-family: var(--ff-ui);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding-block: 18px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-family: var(--ff-card); font-size: 1.7rem; font-weight: 700; letter-spacing: 0.01em; }
+h2 { font-size: 1.25rem; font-weight: 650; text-wrap: balance; }
+.dim { color: var(--ink-dim); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top-actions { display: flex; gap: 8px; }
+
+.btn {
+  font: 600 15px/1.2 var(--ff-ui);
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--felt-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.btn:hover { background: var(--felt-3); }
+.btn.primary { background: var(--gold); color: var(--gold-ink); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.07); }
+.btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+.btn.danger:hover { filter: brightness(1.1); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; filter: none; }
+.btn.small { padding: 8px 12px; font-size: 14px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Menü */
+.lede { font-size: 1.05rem; color: var(--ink-dim); max-width: 46ch; }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.mode {
+  background: var(--felt-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+label { font-size: 13px; color: var(--ink-dim); }
+input[type="text"] {
+  width: 100%;
+  font: 500 15px var(--ff-ui);
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--felt);
+  color: var(--ink);
+}
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper output { min-width: 6.5em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.names { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+
+/* Regeln */
+.rules {
+  background: var(--felt-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.rules ul { margin: 8px 0 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
+.rules li { max-width: 70ch; }
+
+/* Karten */
+.card {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  background: var(--card);
+  color: var(--card-ink);
+  border: 1px solid #cfccbc;
+  border-radius: 8px;
+  padding: 0;
+  font-family: var(--ff-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  display: block;
+}
+.card.red { color: var(--red); }
+.card .face { position: absolute; inset: 0; container-type: inline-size; display: block; }
+.card .r { position: absolute; left: 11%; top: 6%; font-weight: 700; font-size: 20px; font-size: 30cqw; line-height: 1; }
+.card .su { position: absolute; left: 12%; top: 36%; font-size: 15px; font-size: 22cqw; line-height: 1; }
+.card .big { position: absolute; right: 9%; bottom: 5%; font-size: 30px; font-size: 48cqw; line-height: 1; }
+button.card { cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease; width: 100%; }
+button.card:hover { transform: translateY(-3px); }
+button.card.sel { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--gold), 0 6px 12px rgba(0, 0, 0, 0.4); }
+.card.back {
+  background: repeating-linear-gradient(45deg, #1f6a50 0 6px, #185843 6px 12px);
+  border: 3px solid var(--card);
+}
+
+/* Tisch */
+.seats { display: flex; flex-wrap: wrap; gap: 8px; }
+.seat {
+  flex: 1 1 120px;
+  max-width: 200px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--felt-2);
+}
+.seat .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .ct { font-size: 13px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.seat.cur { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.seat.out { opacity: 0.55; }
+
+.center {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 26px;
+  background: var(--felt-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px 22px 26px;
+}
+.pile { position: relative; width: 86px; height: 122px; flex: none; }
+.pile .card { position: absolute; width: 72px; }
+.pile .empty {
+  position: absolute; inset: 0 14px 0 0;
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+}
+.pile-count {
+  position: absolute; bottom: -12px; right: -6px;
+  background: var(--gold); color: var(--gold-ink);
+  font-weight: 700; font-size: 14px;
+  border-radius: 999px; padding: 2px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.info { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 220px; }
+.claim { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+.claim-rank { font-family: var(--ff-card); font-size: 2.1rem; font-weight: 700; line-height: 1.1; }
+.sets { font-size: 13px; color: var(--ink-dim); }
+
+.actions {
+  background: var(--felt-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.actions .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ranks { display: flex; flex-wrap: wrap; gap: 6px; }
+.rank-btn {
+  min-width: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--felt);
+  color: var(--ink);
+  font: 700 16px var(--ff-card);
+  cursor: pointer;
+}
+.rank-btn[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); border-color: transparent; }
+.hint { font-size: 14px; color: var(--ink-dim); }
+.hint.warn { color: #ffd37a; }
+
+.hand-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 62px);
+  gap: 10px 8px;
+  padding-top: 12px;
+}
+
+.log { font-size: 14px; color: var(--ink-dim); display: flex; flex-direction: column; gap: 3px; }
+.log p:first-child { color: var(--ink); }
+
+/* Aufdecken, Weitergeben, Ende */
+.stage {
+  background: var(--felt-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 26px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.shown { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.shown .card { width: 76px; }
+.verdict { font-family: var(--ff-card); font-size: 2rem; font-weight: 700; }
+.verdict.bad { color: #ff9d8e; }
+.verdict.ok { color: var(--ok); }
+.stage p { max-width: 52ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  button.card { transition: none; }
+}
+@media (max-width: 480px) {
+  .center { padding: 18px 16px 22px; gap: 22px; }
+  .claim-rank { font-size: 1.8rem; }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+(function () {
+// ==ENGINE START==
+const SUITS = [
+  { sym: '♥', red: true, name: 'Herz' },
+  { sym: '♦', red: true, name: 'Karo' },
+  { sym: '♠', red: false, name: 'Pik' },
+  { sym: '♣', red: false, name: 'Kreuz' }
+];
+const RANK_LABEL = { 11: 'B', 12: 'D', 13: 'K', 14: 'A' };
+const RANK_PLURAL = { 5: 'Fünfer', 6: 'Sechser', 7: 'Siebener', 8: 'Achter', 9: 'Neuner', 10: 'Zehner', 11: 'Buben', 12: 'Damen', 13: 'Könige', 14: 'Asse' };
+const rl = r => RANK_LABEL[r] || String(r);
+const cardsWord = n => (n === 1 ? '1 Karte' : n + ' Karten');
+
+function makeDeck(minRank) {
+  const d = [];
+  for (let r = minRank; r <= 14; r++) for (let s = 0; s < 4; s++) d.push({ id: r * 10 + s, r: r, s: s });
+  return d;
+}
+function shuffle(a, rnd) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function sortHand(h) { return h.sort((a, b) => a.r - b.r || a.s - b.s); }
+function countsOf(h) { const m = {}; h.forEach(c => { m[c.r] = (m[c.r] || 0) + 1; }); return m; }
+
+function settleHand(st, i) {
+  const p = st.players[i];
+  const cnt = countsOf(p.hand);
+  if (cnt[14] === 4) {
+    st.phase = 'over'; st.loser = i; st.reason = 'aces';
+    st.log.unshift(p.name + ' hat alle 4 Asse und verliert.');
+    sortHand(p.hand);
+    return true;
+  }
+  Object.keys(cnt).forEach(k => {
+    if (cnt[k] === 4) {
+      const rr = +k;
+      p.hand = p.hand.filter(c => c.r !== rr);
+      st.sets.push(rr);
+      st.log.unshift(p.name + ' legt vier ' + RANK_PLURAL[rr] + ' ab.');
+    }
+  });
+  sortHand(p.hand);
+  return false;
+}
+
+function newGame(names, bots, rnd) {
+  rnd = rnd || Math.random;
+  const n = names.length;
+  const minRank = n >= 6 ? 5 : 7;
+  const deck = shuffle(makeDeck(minRank), rnd);
+  const st = {
+    minRank: minRank,
+    players: names.map((name, i) => ({ name: name, bot: !!bots[i], hand: [], out: false })),
+    pile: [], rank: null, last: null, cur: 0, phase: 'start',
+    sets: [], loser: null, reason: '', log: [], deckSize: deck.length, round: 1
+  };
+  deck.forEach((c, i) => st.players[i % n].hand.push(c));
+  st.rnd = rnd;
+  st.players.forEach(p => {
+    p.mem = { susp: new Array(n).fill(0), held: Array.from({ length: n }, () => ({})) };
+    p.ai = { skill: 0.6 + rnd() * 0.3, trap: 0.15 + rnd() * 0.3, daring: 0.25 + rnd() * 0.35 };
+  });
+  st.cur = st.players.findIndex(p => p.hand.some(c => c.r === 7 && c.s === 0));
+  for (let i = 0; i < n; i++) { if (settleHand(st, i)) return st; }
+  st.log.unshift(st.players[st.cur].name + ' hat Herz 7 und eröffnet.');
+  return st;
+}
+
+function play(st, ids, declRank) {
+  if (st.phase === 'over') return { ok: false };
+  const n = st.players.length;
+  const P = st.cur, p = st.players[P];
+  if (!ids || ids.length < 1 || ids.length > 3 || new Set(ids).size !== ids.length) return { ok: false };
+  const cards = ids.map(id => p.hand.find(c => c.id === id));
+  if (cards.some(c => !c)) return { ok: false };
+  let rank;
+  if (st.phase === 'start') {
+    rank = declRank;
+    if (!(rank >= st.minRank && rank <= 14)) return { ok: false };
+    st.rank = rank;
+  } else {
+    rank = st.rank;
+    const prev = st.last;
+    if (prev && st.players[prev.p].hand.length === 0) st.players[prev.p].out = true;
+  }
+  observePlay(st, P, ids.length, p.hand.length);
+  p.hand = p.hand.filter(c => ids.indexOf(c.id) < 0);
+  st.pile.push.apply(st.pile, cards);
+  st.last = { p: P, cards: cards.slice() };
+  if (st.phase === 'start') {
+    st.log.unshift(p.name + ' eröffnet mit ' + cardsWord(cards.length) + '. Angesagt: ' + RANK_PLURAL[rank] + '.');
+  } else {
+    st.log.unshift(p.name + ' glaubt und legt ' + cardsWord(cards.length) + ' dazu.');
+  }
+  let next = -1;
+  for (let i = 1; i < n; i++) {
+    const idx = (P + i) % n;
+    if (!st.players[idx].out) { next = idx; break; }
+  }
+  if (next < 0) {
+    st.phase = 'over'; st.loser = P; st.reason = 'last';
+    st.log.unshift(p.name + ' ist als Letzter übrig und verliert.');
+    return { ok: true };
+  }
+  st.cur = next; st.phase = 'respond';
+  return { ok: true };
+}
+
+function doubt(st) {
+  const n = st.players.length;
+  const N = st.cur, L = st.last, rank = st.rank;
+  const reveal = L.cards.slice();
+  const truth = reveal.every(c => c.r === rank);
+  const takerIdx = truth ? N : L.p;
+  const taker = st.players[takerIdx];
+  if (truth && st.players[L.p].hand.length === 0) st.players[L.p].out = true;
+  const taken = st.pile.length;
+  taker.hand.push.apply(taker.hand, st.pile);
+  observeReveal(st, L.p, truth, takerIdx, reveal);
+  st.pile = []; st.last = null; st.rank = null;
+  const res = { challenger: N, liar: L.p, truth: truth, taker: takerIdx, reveal: reveal, rank: rank, taken: taken, over: false, sets: [], reason: '' };
+  st.log.unshift(st.players[N].name + ' deckt auf: ' + (truth ? 'wahr' : 'gelogen') + '. ' + taker.name + ' nimmt ' + cardsWord(taken) + '.');
+  const before = st.sets.length;
+  const aces = settleHand(st, takerIdx);
+  res.sets = st.sets.slice(before);
+  if (aces) { res.over = true; res.reason = 'aces'; return res; }
+  if (taker.hand.length === 0) taker.out = true;
+  const alive = [];
+  st.players.forEach((q, i) => { if (!q.out) alive.push(i); });
+  if (alive.length <= 1) {
+    st.phase = 'over'; st.loser = alive.length ? alive[0] : takerIdx; st.reason = 'last';
+    st.log.unshift(st.players[st.loser].name + ' ist als Letzter übrig und verliert.');
+    res.over = true; res.reason = 'last';
+    return res;
+  }
+  let start = takerIdx;
+  if (taker.out) {
+    for (let i = 1; i < n; i++) {
+      const idx = (takerIdx + i) % n;
+      if (!st.players[idx].out) { start = idx; break; }
+    }
+  }
+  st.cur = start; st.phase = 'start'; st.round++;
+  return res;
+}
+
+/* ---------- Bot-KI: Gedächtnis, Zählen, Bluffen, Fallen ---------- */
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const aiOf = p => p.ai || { skill: 0.75, trap: 0.3, daring: 0.4 };
+
+// Beobachtungen: jeder Bot merkt sich nur mit Wahrscheinlichkeit "skill" und vergisst mit der Zeit.
+function observeReveal(st, liarIdx, truth, takerIdx, reveal) {
+  const rnd = st.rnd || Math.random;
+  const n = st.players.length;
+  st.players.forEach((q, b) => {
+    if (!q.mem) return;
+    const sk = aiOf(q).skill;
+    for (let j = 0; j < n; j++) q.mem.susp[j] *= 0.93;
+    if (b !== liarIdx && rnd() < sk) {
+      q.mem.susp[liarIdx] = clamp(q.mem.susp[liarIdx] + (truth ? -0.07 : 0.12), -0.2, 0.25);
+    }
+    if (b === takerIdx) return;
+    reveal.forEach(c => {
+      if (rnd() < sk) { const h = q.mem.held[takerIdx]; h[c.r] = (h[c.r] || 0) + 1; }
+    });
+  });
+}
+function observePlay(st, j, nPlayed, handBefore) {
+  const rnd = st.rnd || Math.random;
+  const ratio = nPlayed / Math.max(1, handBefore);
+  st.players.forEach((q, b) => {
+    if (!q.mem || b === j) return;
+    const h = q.mem.held[j];
+    Object.keys(h).forEach(r => {
+      let keep = 0;
+      for (let i = 0; i < h[r]; i++) if (rnd() >= ratio) keep++;
+      h[r] = keep;
+    });
+  });
+}
+
+// Zählen: wie wahrscheinlich ist es, dass der Spieler c wirklich k Karten vom Wert R gelegt hat?
+function claimInfo(st, b, R, k, c) {
+  const me = st.players[b];
+  const mem = me.mem || { susp: [], held: [] };
+  const m = me.hand.filter(x => x.r === R).length;
+  let knownOther = 0, knownC = 0;
+  st.players.forEach((q, j) => {
+    if (j === b) return;
+    const h = (mem.held[j] && mem.held[j][R]) || 0;
+    if (j === c) knownC = h; else knownOther += h;
+  });
+  const setR = st.sets.indexOf(R) >= 0;
+  const S = st.pile.length;
+  const U = Math.max(k + 1, st.deckSize - 4 * st.sets.length - me.hand.length);
+  const a = setR ? 0 : Math.max(0, 4 - m - knownOther);
+  // Frühere Behauptungen derselben Runde binden vermutlich auch einige Karten dieses Werts
+  const aEff = Math.max(0, a - 0.5 * Math.max(0, S - k));
+  let hyper = 1;
+  for (let i = 0; i < k; i++) hyper *= Math.max(0, aEff - i) / Math.max(1, U - i);
+  return {
+    m: m, knownC: knownC, hyper: hyper,
+    certain: setR || k + m > 4,
+    likely: k + m + knownOther > 4
+  };
+}
+
+function dumpCards(hand, k, rnd) {
+  const cnt = countsOf(hand);
+  // Asse zuerst, dann Einzelkarten, dann Paare. Drillinge werden behalten (vierte Karte = Vierling).
+  const key = c => (c.r === 14 ? -5 : (cnt[c.r] >= 3 ? 20 : cnt[c.r]));
+  return hand.map(c => ({ c: c, k: key(c) + rnd() * 0.4 })).sort((x, y) => x.k - y.k).slice(0, k).map(x => x.c);
+}
+
+// Eine Lüge: kleine Lügen sind glaubwürdiger, viele Asse werden aber auf einmal losgeworden.
+function pickLie(hand, avoid, rnd, ai) {
+  const pool = hand.filter(c => c.r !== avoid);
+  if (pool.length === 0) return hand.slice(0, 1).map(c => c.id);
+  const aces = pool.filter(c => c.r === 14).length;
+  let want = aces >= 3 ? 3 : (aces === 2 ? 2 : 1);
+  if (want < 3 && rnd() < ai.daring * 0.6) want++;
+  want = Math.min(want, pool.length, 3);
+  return dumpCards(pool, want, rnd).map(c => c.id);
+}
+
+function botStart(st, rnd) {
+  rnd = rnd || Math.random;
+  const p = st.players[st.cur], ai = aiOf(p);
+  const cnt = countsOf(p.hand);
+  const aces = p.hand.filter(c => c.r === 14);
+  const truthRanks = Object.keys(cnt).map(Number).filter(r => r !== 14 && cnt[r] <= 2);
+  let lie = false;
+  if (aces.length > 0 && rnd() < 0.6) lie = true;
+  else if (truthRanks.length === 0) lie = true;
+  else if (p.hand.length > 1 && rnd() < ai.daring * 0.5) lie = true;
+  if (!lie) {
+    const pairs = truthRanks.filter(r => cnt[r] === 2);
+    const pool = pairs.length && rnd() < 0.6 ? pairs : truthRanks;
+    const rank = pool[Math.floor(rnd() * pool.length)];
+    return { rank: rank, ids: p.hand.filter(c => c.r === rank).map(c => c.id) };
+  }
+  // Lüge: bevorzugt Werte, die ich nicht selbst halte und die noch im Spiel sind
+  const ranks = [], w = [];
+  for (let r = st.minRank; r <= 13; r++) {
+    if (st.sets.indexOf(r) >= 0) continue;
+    ranks.push(r); w.push(4.5 - (cnt[r] || 0) * 1.4);
+  }
+  let rank = st.minRank;
+  if (ranks.length) {
+    let x = rnd() * w.reduce((s, v) => s + v, 0);
+    rank = ranks[ranks.length - 1];
+    for (let i = 0; i < ranks.length; i++) { x -= w[i]; if (x <= 0) { rank = ranks[i]; break; } }
+  }
+  return { rank: rank, ids: pickLie(p.hand, rank, rnd, ai) };
+}
+
+function botRespond(st, rnd) {
+  rnd = rnd || Math.random;
+  const b = st.cur, p = st.players[b], ai = aiOf(p);
+  const R = st.rank, k = st.last.cards.length, c = st.last.p, S = st.pile.length;
+  const info = claimInfo(st, b, R, k, c);
+  const m = info.m;
+  const mine = p.hand.filter(x => x.r === R);
+  const others = p.hand.filter(x => x.r !== R);
+  // Alle restlichen Karten sind echt: ehrlich ablegen und fertig sein
+  if (!info.certain && m > 0 && m === p.hand.length && m <= 3) return { doubt: false, ids: mine.map(x => x.id) };
+
+  // Wie glaubwürdig ist die Behauptung?
+  let pT = 0.25 + 0.75 * Math.sqrt(info.hyper);
+  pT -= (p.mem ? p.mem.susp[c] : 0);
+  if (info.knownC >= k) pT = Math.max(pT, 0.85);
+  if (info.likely) pT = Math.min(pT, 0.2);
+  pT = clamp(pT, 0.05, 0.95);
+  let pD = 1 - pT;
+  if (st.players[c].hand.length === 0) pD = Math.min(0.97, pD + 0.3);
+  const thr = 0.56 + 0.015 * Math.min(S, 8);   // je größer der Stapel, desto vorsichtiger
+  let pDoubt = info.certain ? 0.97 : 1 / (1 + Math.exp(-(pD - thr) * 6));
+  if (R === 14 && m === 0 && !info.certain) pDoubt *= 0.7;
+
+  // Falle: aufdecken wäre möglich, aber mit echten Karten drauflegen und den Nächsten auflaufen lassen
+  let forceTruth = false;
+  if (rnd() < pDoubt) {
+    const trap = ai.trap * Math.min(1, S / 6) * (info.certain ? 0.4 : 1);
+    if (m > 0 && S >= 3 && rnd() < trap) forceTruth = true;
+    else return { doubt: true };
+  }
+
+  // Glauben und legen: ehrlich oder gelogen?
+  let truthful;
+  if (m === 0) truthful = false;
+  else if (others.length === 0 || forceTruth) truthful = true;
+  else {
+    let pt = R === 14 ? 0.95 : 0.7;
+    const aceN = others.filter(x => x.r === 14).length;
+    if (aceN > 0) pt -= 0.1 + 0.12 * aceN;      // erst die Asse loswerden
+    if (m === 3) pt -= 0.45;                     // Drilling behalten, vierte Karte abwarten
+    if (p.hand.length <= 3) pt += 0.15;
+    truthful = rnd() < clamp(pt, 0.1, 0.95);
+  }
+  if (truthful) {
+    let n = 1 + (rnd() < 0.45 ? 1 : 0) + (rnd() < 0.2 ? 1 : 0);
+    n = Math.min(m, n);
+    return { doubt: false, ids: mine.slice(0, n).map(x => x.id), trap: forceTruth };
+  }
+  return { doubt: false, ids: pickLie(p.hand, R, rnd, ai) };
+}
+// ==ENGINE END==
+
+/* ---------- Oberfläche ---------- */
+const app = document.getElementById('app');
+const ui = {
+  screen: 'menu', mode: null,
+  menu: { myName: 'Du', count: 3, names: ['Spieler 1', 'Spieler 2', 'Spieler 3', 'Spieler 4', 'Spieler 5', 'Spieler 6', 'Spieler 7', 'Spieler 8'] },
+  selected: new Set(), declRank: null, reveal: null, showRules: false, viewer: null, token: 0, msg: '', setup: null
+};
+let st = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function cardHTML(c, o) {
+  o = o || {};
+  const s = SUITS[c.s];
+  const cls = 'card ' + (s.red ? 'red' : 'black') + (o.sel ? ' sel' : '');
+  const inner = '<span class="face"><span class="r">' + rl(c.r) + '</span><span class="su">' + s.sym + '</span><span class="big">' + s.sym + '</span></span>';
+  const label = s.name + ' ' + (RANK_LABEL[c.r] ? RANK_PLURAL[c.r].slice(0, -1) : c.r);
+  if (o.button) {
+    return '<button type="button" class="' + cls + '" data-action="toggle" data-id="' + c.id + '" aria-pressed="' + (!!o.sel) + '" aria-label="' + esc(s.name + ' ' + rl(c.r)) + '">' + inner + '</button>';
+  }
+  return '<div class="' + cls + '" role="img" aria-label="' + esc(s.name + ' ' + rl(c.r)) + '">' + inner + '</div>';
+}
+
+function pileHTML(n) {
+  if (!n) return '<div class="pile" aria-label="Stapel leer"><div class="empty"></div></div>';
+  const layers = Math.min(n, 5);
+  let h = '';
+  for (let i = 0; i < layers; i++) h += '<div class="card back" style="left:' + (i * 3) + 'px;top:' + (i * 2) + 'px"></div>';
+  return '<div class="pile" aria-label="Stapel mit ' + cardsWord(n) + '">' + h + '<span class="pile-count">' + n + '</span></div>';
+}
+
+function rulesHTML() {
+  return '<section class="rules" aria-label="Regeln"><h2>Regeln</h2><ul>' +
+    '<li>Alle Karten werden verteilt. Gespielt wird mit 7 bis Ass, ab 6 Spielern mit 5 bis Ass. Wer Herz 7 hat, eröffnet.</li>' +
+    '<li>Wer eröffnet, legt 1 bis 3 Karten verdeckt und sagt an, welcher Wert gelegt wird. Dieser Wert gilt für die ganze Runde. Lügen ist erlaubt.</li>' +
+    '<li>Der nächste Spieler glaubt und legt 1 bis 3 Karten dazu (angeblich vom angesagten Wert) oder deckt die zuletzt gelegten Karten auf.</li>' +
+    '<li>War es gelogen, nimmt der Lügner den ganzen Stapel. War es wahr, nimmt ihn der Aufdecker. Wer den Stapel nimmt, eröffnet die nächste Runde.</li>' +
+    '<li>Vier gleiche Karten werden sofort aus dem Spiel gelegt. Wer vier Asse auf der Hand hat, verliert sofort.</li>' +
+    '<li>Wer keine Karten mehr hat und nicht als Lügner entlarvt wird, ist fertig. Bleibt nur einer übrig, verliert er.</li>' +
+    '</ul></section>';
+}
+
+function header() {
+  const inGame = ui.screen !== 'menu';
+  return '<header class="top"><h1>Lügner</h1><div class="top-actions">' +
+    '<button class="btn small" data-action="rules" aria-expanded="' + ui.showRules + '">Regeln</button>' +
+    (inGame ? '<button class="btn small" data-action="menu">Menü</button>' : '') +
+    '</div></header>' + (ui.showRules ? rulesHTML() : '');
+}
+
+function renderMenu() {
+  const c = ui.menu.count;
+  let inputs = '';
+  for (let i = 0; i < c; i++) {
+    inputs += '<div><label for="pn' + i + '">Spieler ' + (i + 1) + '</label><input type="text" id="pn' + i + '" data-pn="' + i + '" maxlength="14" value="' + esc(ui.menu.names[i]) + '"></div>';
+  }
+  return '<main class="modes-wrap"><p class="lede">Bluffen, glauben, aufdecken. Wer am Ende alle vier Asse auf der Hand hat, verliert.</p>' +
+    '<div class="modes" style="margin-top:18px">' +
+    '<section class="mode"><h2>Gegen Bots</h2><p class="dim">Du und vier Computer-Gegner. 32 Karten, 7 bis Ass.</p>' +
+    '<div><label for="myname">Dein Name</label><input type="text" id="myname" data-myname maxlength="14" value="' + esc(ui.menu.myName) + '"></div>' +
+    '<button class="btn primary" data-action="start-bots">Spiel starten</button></section>' +
+    '<section class="mode"><h2>Coop am selben Gerät</h2><p class="dim">Das Gerät wird weitergereicht. ' + (c >= 6 ? '40 Karten, 5 bis Ass.' : '32 Karten, 7 bis Ass.') + ' Ab 6 Spielern wird mit 5 bis Ass gespielt.</p>' +
+    '<div class="stepper"><button class="btn" data-action="count-minus" aria-label="Weniger Spieler"' + (c <= 2 ? ' disabled' : '') + '>−</button><output>' + c + ' Spieler</output><button class="btn" data-action="count-plus" aria-label="Mehr Spieler"' + (c >= 8 ? ' disabled' : '') + '>+</button></div>' +
+    '<div class="names">' + inputs + '</div>' +
+    '<button class="btn primary" data-action="start-coop">Spiel starten</button></section>' +
+    '</div></main>';
+}
+
+function seatsHTML() {
+  return '<div class="seats">' + st.players.map((p, i) => {
+    const cur = st.phase !== 'over' && i === st.cur;
+    const status = p.out ? 'fertig' : cardsWord(p.hand.length);
+    return '<div class="seat' + (cur ? ' cur' : '') + (p.out ? ' out' : '') + '"><div class="nm">' + esc(p.name) + '</div><div class="ct">' + (cur ? 'am Zug · ' : '') + status + '</div></div>';
+  }).join('') + '</div>';
+}
+
+function tableHTML() {
+  let claim, sub;
+  if (st.phase === 'respond') {
+    claim = '<div class="claim">Angesagt</div><div class="claim-rank">' + RANK_PLURAL[st.rank] + '</div>';
+    sub = '<p>' + esc(st.players[st.last.p].name) + ' hat ' + cardsWord(st.last.cards.length) + ' gelegt.</p>';
+  } else {
+    claim = '<div class="claim">Neue Runde</div><div class="claim-rank">' + esc(st.players[st.cur].name) + ' eröffnet</div>';
+    sub = '<p class="dim">Der Stapel ist leer. Es darf jeder Wert angesagt werden.</p>';
+  }
+  const sets = st.sets.length ? '<div class="sets">Abgelegt: ' + st.sets.map(r => RANK_PLURAL[r]).join(', ') + '</div>' : '';
+  return '<section class="center">' + pileHTML(st.pile.length) + '<div class="info">' + claim + sub + sets + '</div></section>';
+}
+
+function humanOut() { return ui.mode === 'bots' && st && st.players[0].out; }
+
+function actionsHTML() {
+  const cur = st.players[st.cur];
+  const mine = ui.viewer === st.cur && !cur.bot;
+  if (!mine) {
+    if (humanOut()) return '<section class="actions"><p>Du hast keine Karten mehr und bist fertig. Die Bots spielen weiter.</p></section>';
+    return '<section class="actions"><p class="hint">' + esc(cur.name) + ' überlegt …</p></section>';
+  }
+  const n = ui.selected.size;
+  if (st.phase === 'start') {
+    let rb = '';
+    for (let r = st.minRank; r <= 14; r++) rb += '<button class="rank-btn" data-action="declare" data-rank="' + r + '" aria-pressed="' + (ui.declRank === r) + '" aria-label="' + RANK_PLURAL[r] + '">' + rl(r) + '</button>';
+    return '<section class="actions"><h2>Du eröffnest</h2><p class="hint">Wähle 1 bis 3 Karten und sage an, welcher Wert gelegt wird. Du darfst lügen.</p>' +
+      '<div class="ranks" role="group" aria-label="Angesagter Wert">' + rb + '</div>' +
+      '<div class="row"><button class="btn primary" data-action="play"' + (n >= 1 && n <= 3 ? '' : ' disabled') + '>' + (n ? cardsWord(n) + ' legen: ' + RANK_PLURAL[ui.declRank] : 'Karten wählen') + '</button></div>' +
+      (ui.msg ? '<p class="hint warn">' + esc(ui.msg) + '</p>' : '') + '</section>';
+  }
+  return '<section class="actions"><h2>Glaubst du es?</h2><p class="hint">' + esc(st.players[st.last.p].name) + ' behauptet, ' + cardsWord(st.last.cards.length) + ' mit ' + RANK_PLURAL[st.rank] + ' gelegt zu haben.</p>' +
+    '<div class="row"><button class="btn danger" data-action="doubt">Aufdecken</button>' +
+    '<button class="btn primary" data-action="play"' + (n >= 1 && n <= 3 ? '' : ' disabled') + '>' + (n ? 'Glauben und ' + cardsWord(n) + ' legen' : 'Glauben: Karten wählen') + '</button></div>' +
+    '<p class="hint">Du legst dann 1 bis 3 Karten dazu und sagst damit ' + RANK_PLURAL[st.rank] + ' an.</p>' +
+    (ui.msg ? '<p class="hint warn">' + esc(ui.msg) + '</p>' : '') + '</section>';
+}
+
+function handHTML() {
+  if (ui.viewer === null) return '';
+  const p = st.players[ui.viewer];
+  if (p.out) return '';
+  const interactive = ui.viewer === st.cur && !p.bot;
+  const head = ui.mode === 'bots' ? 'Deine Hand' : 'Hand von ' + esc(p.name);
+  return '<section aria-label="' + head + '"><div class="hand-head"><h2>' + head + '</h2><span class="dim">' + cardsWord(p.hand.length) + '</span></div><div class="hand">' +
+    p.hand.map(c => cardHTML(c, { button: interactive, sel: ui.selected.has(c.id) })).join('') + '</div></section>';
+}
+
+function logHTML() {
+  return '<section class="log" aria-label="Verlauf" aria-live="polite">' + st.log.slice(0, 5).map(l => '<p>' + esc(l) + '</p>').join('') + '</section>';
+}
+
+function renderPlay() {
+  return header() + seatsHTML() + tableHTML() + actionsHTML() + handHTML() + logHTML();
+}
+
+function renderPass() {
+  const p = st.players[st.cur];
+  const ctx = st.phase === 'respond'
+    ? esc(st.players[st.last.p].name) + ' hat ' + cardsWord(st.last.cards.length) + ' gelegt. Angesagt: ' + RANK_PLURAL[st.rank] + '.'
+    : 'Du eröffnest die Runde.';
+  return header() + seatsHTML() + '<section class="stage"><p class="dim">Gerät weitergeben</p><h2>' + esc(p.name) + ' ist dran</h2><p>' + ctx + '</p>' +
+    '<button class="btn primary" data-action="show-hand">Ich bin ' + esc(p.name) + ': Hand anzeigen</button></section>' + logHTML();
+}
+
+function renderReveal() {
+  const r = ui.reveal;
+  const ch = esc(st.players[r.challenger].name), li = esc(st.players[r.liar].name), tk = esc(st.players[r.taker].name);
+  let txt = li + ' hatte ' + RANK_PLURAL[r.rank] + ' angesagt. ' + tk + ' nimmt ' + cardsWord(r.taken) + '.';
+  if (r.sets.length) txt += ' ' + tk + ' legt vier ' + r.sets.map(x => RANK_PLURAL[x]).join(' und vier ') + ' ab.';
+  if (r.over && r.reason === 'aces') txt += ' ' + tk + ' hält jetzt alle vier Asse.';
+  else if (!r.over) txt += ' ' + (st.players[st.cur].name) + ' eröffnet die nächste Runde.';
+  const auto = humanOut();
+  return header() + '<section class="stage"><p class="dim">' + ch + ' deckt auf</p>' +
+    '<div class="shown">' + r.reveal.map(c => cardHTML(c)).join('') + '</div>' +
+    '<div class="verdict ' + (r.truth ? 'ok' : 'bad') + '">' + (r.truth ? 'Wahr gesprochen' : 'Gelogen!') + '</div>' +
+    '<p>' + txt + '</p>' +
+    (auto ? '<p class="hint">Es geht gleich weiter.</p>' : '<button class="btn primary" data-action="continue">Weiter</button>') + '</section>';
+}
+
+function renderOver() {
+  const p = st.players[st.loser];
+  const why = st.reason === 'aces' ? 'Alle vier Asse auf einer Hand.' : 'Alle anderen sind ihre Karten losgeworden.';
+  return header() + '<section class="stage"><p class="dim">Spiel vorbei</p><h2>' + esc(p.name) + ' hat verloren</h2><p>' + why + '</p>' +
+    '<div class="shown">' + p.hand.map(c => cardHTML(c)).join('') + '</div>' +
+    '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-action="again">Nochmal spielen</button><button class="btn" data-action="menu">Hauptmenü</button></div></section>' + logHTML();
+}
+
+function render() {
+  let h;
+  if (ui.screen === 'menu') h = header() + renderMenu();
+  else if (ui.screen === 'pass') h = renderPass();
+  else if (ui.screen === 'reveal') h = renderReveal();
+  else if (ui.screen === 'over') h = renderOver();
+  else h = renderPlay();
+  app.innerHTML = h;
+}
+
+/* ---------- Ablauf ---------- */
+function mostFrequentRank(hand) {
+  const cnt = countsOf(hand);
+  let best = null, bc = -1;
+  Object.keys(cnt).forEach(r => { if (cnt[r] > bc) { bc = cnt[r]; best = +r; } });
+  return best;
+}
+
+function enterHuman(idx) {
+  ui.viewer = idx; ui.selected = new Set(); ui.msg = '';
+  ui.declRank = mostFrequentRank(st.players[idx].hand);
+  ui.screen = 'play';
+  render();
+}
+
+function afterChange() {
+  ui.token++;
+  ui.selected = new Set(); ui.msg = '';
+  if (st.phase === 'over') { ui.screen = 'over'; render(); return; }
+  const p = st.players[st.cur];
+  if (ui.mode === 'bots') {
+    ui.viewer = st.players[0].out ? null : 0;
+    if (p.bot) { ui.screen = 'play'; render(); scheduleBot(); }
+    else enterHuman(0);
+  } else {
+    ui.viewer = null; ui.screen = 'pass'; render();
+  }
+}
+
+function scheduleBot() {
+  const token = ++ui.token;
+  setTimeout(function () {
+    if (token !== ui.token || !st || st.phase === 'over' || ui.screen !== 'play') return;
+    botStep();
+  }, humanOut() ? 450 : 1150);
+}
+
+function botStep() {
+  const p = st.players[st.cur];
+  if (!p.bot) return;
+  if (st.phase === 'start') {
+    const mv = botStart(st, Math.random);
+    if (!play(st, mv.ids, mv.rank).ok) play(st, [p.hand[0].id], st.minRank);
+    afterChange();
+  } else {
+    const mv = botRespond(st, Math.random);
+    if (mv.doubt) { startReveal(); return; }
+    if (!play(st, mv.ids).ok) { startReveal(); return; }
+    afterChange();
+  }
+}
+
+function startReveal() {
+  ui.token++;
+  ui.reveal = doubt(st);
+  ui.screen = 'reveal';
+  render();
+  if (humanOut()) {
+    const token = ui.token;
+    setTimeout(function () { if (token === ui.token && ui.screen === 'reveal') continueAfterReveal(); }, 2800);
+  }
+}
+
+function continueAfterReveal() { ui.reveal = null; afterChange(); }
+
+function beginGame(setup) {
+  ui.setup = setup; ui.mode = setup.mode;
+  st = newGame(setup.names, setup.bots, Math.random);
+  afterChange();
+}
+
+function startBots() {
+  const me = (ui.menu.myName || '').trim() || 'Du';
+  beginGame({ mode: 'bots', names: [me, 'Max', 'Lena', 'Tom', 'Mia'], bots: [false, true, true, true, true] });
+}
+function startCoop() {
+  const c = ui.menu.count;
+  const names = [];
+  for (let i = 0; i < c; i++) names.push((ui.menu.names[i] || '').trim() || ('Spieler ' + (i + 1)));
+  beginGame({ mode: 'coop', names: names, bots: names.map(() => false) });
+}
+
+document.addEventListener('input', function (e) {
+  const t = e.target;
+  if (t.dataset && t.dataset.pn !== undefined) ui.menu.names[+t.dataset.pn] = t.value;
+  if (t.dataset && t.dataset.myname !== undefined) ui.menu.myName = t.value;
+});
+
+document.addEventListener('click', function (e) {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+  if (a === 'rules') { ui.showRules = !ui.showRules; render(); return; }
+  if (a === 'menu') { ui.token++; ui.screen = 'menu'; ui.showRules = false; render(); return; }
+  if (a === 'count-minus') { ui.menu.count = Math.max(2, ui.menu.count - 1); render(); return; }
+  if (a === 'count-plus') { ui.menu.count = Math.min(8, ui.menu.count + 1); render(); return; }
+  if (a === 'start-bots') { startBots(); return; }
+  if (a === 'start-coop') { startCoop(); return; }
+  if (a === 'again') { beginGame(ui.setup); return; }
+  if (!st) return;
+  if (a === 'show-hand') { enterHuman(st.cur); return; }
+  if (a === 'continue') { continueAfterReveal(); return; }
+  if (a === 'declare') { ui.declRank = +el.dataset.rank; render(); return; }
+  if (a === 'toggle') {
+    const id = +el.dataset.id;
+    if (ui.selected.has(id)) { ui.selected.delete(id); ui.msg = ''; }
+    else if (ui.selected.size >= 3) { ui.msg = 'Du kannst höchstens 3 Karten legen.'; }
+    else { ui.selected.add(id); ui.msg = ''; }
+    render();
+    const again = document.querySelector('[data-id="' + id + '"]');
+    if (again) again.focus();
+    return;
+  }
+  if (a === 'play') {
+    const ids = Array.from(ui.selected);
+    const r = play(st, ids, ui.declRank);
+    if (!r.ok) { ui.msg = 'Wähle 1 bis 3 Karten.'; render(); return; }
+    afterChange();
+    return;
+  }
+  if (a === 'doubt') { startReveal(); return; }
+});
+
+render();
+})();
+</script>
+
+</body>
+</html>
